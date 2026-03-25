@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Data Analyst</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1>📊 AI Data Analyst</h1>
+                <p>Upload CSV files and get AI-powered exploratory data analysis</p>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Upload Section -->
+            <section class="upload-section">
+                <div class="upload-box">
+                    <div id="dropZone" class="drop-zone">
+                        <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        <h2>Drop your CSV here</h2>
+                        <p>or</p>
+                        <button id="fileButton" class="btn-primary">Choose File</button>
+                        <input id="fileInput" type="file" accept=".csv" style="display: none;">
+                        <p class="file-info">Maximum file size: <span id="maxSize"></span></p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Data Preview Section -->
+            <section id="previewSection" class="preview-section" style="display: none;">
+                <h2>📋 Data Preview</h2>
+                
+                <!-- File info -->
+                <div class="file-info-grid">
+                    <div class="info-card">
+                        <p class="info-label">Rows</p>
+                        <p class="info-value" id="rowCount">-</p>
+                    </div>
+                    <div class="info-card">
+                        <p class="info-label">Columns</p>
+                        <p class="info-value" id="colCount">-</p>
+                    </div>
+                    <div class="info-card">
+                        <p class="info-label">File Size</p>
+                        <p class="info-value" id="fileSize">-</p>
+                    </div>
+                </div>
+
+                <!-- Data preview table -->
+                <div class="table-container">
+                    <table id="dataPreview" class="data-table">
+                        <thead id="tableHead"></thead>
+                        <tbody id="tableBody"></tbody>
+                    </table>
+                </div>
+
+                <!-- Columns info -->
+                <div class="collapsible">
+                    <button class="collapsible-btn">📊 Data Types & Columns</button>
+                    <div class="collapsible-content">
+                        <div id="columnsList"></div>
+                    </div>
+                </div>
+
+                <!-- Missing values -->
+                <div class="collapsible">
+                    <button class="collapsible-btn">⚠️ Missing Values</button>
+                    <div class="collapsible-content">
+                        <div id="missingValues"></div>
+                    </div>
+                </div>
+
+                <!-- Generate button -->
+                <button id="generateBtn" class="btn-primary btn-large">
+                    🚀 Generate Analysis
+                </button>
+            </section>
+
+            <!-- Results Section -->
+            <section id="resultsSection" class="results-section" style="display: none;">
+                <h2>📊 Analysis Results</h2>
+
+                <!-- EDA Code -->
+                <div class="result-card">
+                    <div class="card-header">
+                        <h3>💻 Generated EDA Code</h3>
+                        <button id="copyCodeBtn" class="btn-secondary">📋 Copy Code</button>
+                        <button id="downloadCodeBtn" class="btn-secondary">📥 Download</button>
+                    </div>
+                    <pre id="codeBlock"><code id="codeContent"></code></pre>
+                </div>
+
+                <!-- AI Insights -->
+                <div class="result-card">
+                    <h3>🧠 AI Insights & Recommendations</h3>
+                    <div id="insightsContent" class="markdown-content"></div>
+                </div>
+
+                <!-- Back button -->
+                <button id="backBtn" class="btn-secondary btn-large">← Upload Another File</button>
+            </section>
+
+            <!-- Loading spinner -->
+            <div id="loadingSpinner" class="loading-spinner" style="display: none;">
+                <div class="spinner"></div>
+                <p id="loadingText">Processing...</p>
+            </div>
+
+            <!-- Error message -->
+            <div id="errorMessage" class="error-message" style="display: none;"></div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>🔒 Secure. Local. Fast. Powered by Ollama & LangChain</p>
+            <p><small>Maximum file size: <span id="maxSizeFooter"></span> | All data is processed locally</small></p>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
