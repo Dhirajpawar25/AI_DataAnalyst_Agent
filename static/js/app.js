@@ -1,36 +1,111 @@
 /**
- * Main application JavaScript
+ * AI Data Analyst - Streamlit-like Design
+ * Main Application JavaScript
  */
 
-// Default MAX_FILE_SIZE (will be updated from HTML if available)
-let MAX_FILE_SIZE = 100;
-
-// DOM Elements
-const fileButton = document.getElementById('fileButton');
-const fileInput = document.getElementById('fileInput');
-const dropZone = document.getElementById('dropZone');
-const previewSection = document.getElementById('previewSection');
-const resultsSection = document.getElementById('resultsSection');
-const generateBtn = document.getElementById('generateBtn');
-const backBtn = document.getElementById('backBtn');
-const loadingSpinner = document.getElementById('loadingSpinner');
-const errorMessage = document.getElementById('errorMessage');
-
+let MAX_FILE_SIZE = 50;
 let currentFilePath = null;
 
-// Initialize when DOM is ready
-document.addEventListener('DOMContentLoaded', function() {
-    // Set max file size in UI
-    const maxSizeElement = document.getElementById('maxSize');
-    const maxSizeFooterElement = document.getElementById('maxSizeFooter');
-    if (maxSizeElement) maxSizeElement.textContent = MAX_FILE_SIZE + 'MB';
-    if (maxSizeFooterElement) maxSizeFooterElement.textContent = MAX_FILE_SIZE + 'MB';
+// Initialize on DOM Load
+document.addEventListener('DOMContentLoaded', initializeApp);
 
-    // Attach event listeners for file upload
-    if (fileButton) fileButton.addEventListener('click', () => fileInput.click());
-    if (fileInput) fileInput.addEventListener('change', handleFileSelect);
+function initializeApp() {
+    setupMobileMenu();
+    setupTabNavigation();
+    setupFileHandlers();
+    setupExpanders();
+    setupSliders();
+    setupButtons();
+}
 
-    // Drag and drop
+// ==================== MOBILE MENU ====================
+function setupMobileMenu() {
+    const mobileMenuToggle = document.getElementById('mobileMenuToggle');
+    const sidebar = document.querySelector('.sidebar');
+    
+    if (!mobileMenuToggle || !sidebar) return;
+    
+    // Show menu toggle on mobile
+    function updateMobileMenuToggle() {
+        if (window.innerWidth <= 768) {
+            mobileMenuToggle.style.display = 'block';
+        } else {
+            mobileMenuToggle.style.display = 'none';
+            sidebar.classList.remove('mobile-open');
+        }
+    }
+    
+    // Initial check
+    updateMobileMenuToggle();
+    
+    // Listen for window resize
+    window.addEventListener('resize', updateMobileMenuToggle);
+    
+    // Toggle menu
+    mobileMenuToggle.addEventListener('click', (e) => {
+        e.preventDefault();
+        sidebar.classList.toggle('mobile-open');
+    });
+    
+    // Close menu when nav link is clicked
+    const navLinks = document.querySelectorAll('.nav-link');
+    navLinks.forEach(link => {
+        link.addEventListener('click', () => {
+            sidebar.classList.remove('mobile-open');
+        });
+    });
+}
+
+// ==================== TAB NAVIGATION ====================
+function setupTabNavigation() {
+    const navLinks = document.querySelectorAll('.nav-link');
+    navLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            const tabName = link.getAttribute('data-tab');
+            switchTab(tabName);
+        });
+    });
+}
+
+function switchTab(tabName) {
+    // Hide all tabs
+    document.querySelectorAll('.tab-pane').forEach(pane => {
+        pane.classList.remove('active');
+    });
+    
+    // Remove active from all nav links
+    document.querySelectorAll('.nav-link').forEach(link => {
+        link.classList.remove('active');
+    });
+    
+    // Show selected tab
+    const tabElement = document.getElementById(tabName + '-tab');
+    if (tabElement) {
+        tabElement.classList.add('active');
+    }
+    
+    // Set active nav link
+    const navLink = document.querySelector(`[data-tab="${tabName}"]`);
+    if (navLink) {
+        navLink.classList.add('active');
+    }
+}
+
+// ==================== FILE UPLOAD ====================
+function setupFileHandlers() {
+    const fileButton = document.getElementById('fileButton');
+    const fileInput = document.getElementById('fileInput');
+    const dropZone = document.getElementById('dropZone');
+
+    if (fileButton) {
+        fileButton.addEventListener('click', () => fileInput.click());
+    }
+
+    if (fileInput) {
+        fileInput.addEventListener('change', handleFileSelect);
+    }
+
     if (dropZone) {
         dropZone.addEventListener('dragover', (e) => {
             e.preventDefault();
@@ -51,93 +126,13 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     }
+}
 
-    // Generate button
-    if (generateBtn) {
-        generateBtn.addEventListener('click', async () => {
-            if (!currentFilePath) {
-                showError('No file loaded');
-                return;
-            }
-
-            showLoading('Generating analysis...');
-
-            try {
-                const response = await fetch('/api/generate-analysis', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        filepath: currentFilePath
-                    })
-                });
-
-                const data = await response.json();
-
-                if (!response.ok) {
-                    showError(data.error || 'Analysis generation failed');
-                    hideLoading();
-                    return;
-                }
-
-                displayResults(data);
-                hideLoading();
-            } catch (error) {
-                showError('Analysis error: ' + error.message);
-                hideLoading();
-            }
-        });
-    }
-
-    // Copy code button
-    const copyCodeBtn = document.getElementById('copyCodeBtn');
-    if (copyCodeBtn) {
-        copyCodeBtn.addEventListener('click', () => {
-            const code = document.getElementById('codeContent').textContent;
-            navigator.clipboard.writeText(code).then(() => {
-                showNotification('Code copied to clipboard!');
-            });
-        });
-    }
-
-    // Download code button
-    const downloadCodeBtn = document.getElementById('downloadCodeBtn');
-    if (downloadCodeBtn) {
-        downloadCodeBtn.addEventListener('click', () => {
-            const code = document.getElementById('codeContent').textContent;
-            const blob = new Blob([code], { type: 'text/plain' });
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'eda_code.py';
-            a.click();
-            window.URL.revokeObjectURL(url);
-        });
-    }
-
-    // Back button
-    if (backBtn) {
-        backBtn.addEventListener('click', () => {
-            handleReset();
-        });
-    }
-
-    // Collapsible functionality
-    document.querySelectorAll('.collapsible-btn').forEach(btn => {
-        btn.addEventListener('click', function() {
-            this.classList.toggle('active');
-            this.nextElementSibling.classList.toggle('active');
-        });
-    });
-});
-
-// Handle file selection
 async function handleFileSelect() {
+    const fileInput = document.getElementById('fileInput');
     const file = fileInput.files[0];
     if (!file) return;
 
-    hideError();
     showLoading('Uploading file...');
 
     const formData = new FormData();
@@ -152,7 +147,7 @@ async function handleFileSelect() {
         const data = await response.json();
 
         if (!response.ok) {
-            showError(data.error || 'Upload failed');
+            showNotification(data.error || 'Upload failed', 'error');
             hideLoading();
             return;
         }
@@ -160,18 +155,19 @@ async function handleFileSelect() {
         currentFilePath = data.filepath;
         displayPreview(data);
         hideLoading();
+        showNotification('File uploaded successfully!', 'success');
     } catch (error) {
-        showError('Upload error: ' + error.message);
+        showNotification('Upload error: ' + error.message, 'error');
         hideLoading();
     }
 }
 
-// Display preview
 function displayPreview(data) {
     // Update metrics
     document.getElementById('rowCount').textContent = data.shape[0].toLocaleString();
     document.getElementById('colCount').textContent = data.shape[1];
     document.getElementById('fileSize').textContent = data.file_size_kb.toFixed(2) + ' KB';
+    document.getElementById('qualityScore').textContent = '✓ Good';
 
     // Display data table
     const thead = document.getElementById('tableHead');
@@ -180,7 +176,7 @@ function displayPreview(data) {
     thead.innerHTML = '';
     tbody.innerHTML = '';
 
-    // Header
+    // Header row
     const headerRow = document.createElement('tr');
     data.columns.forEach(col => {
         const th = document.createElement('th');
@@ -189,7 +185,7 @@ function displayPreview(data) {
     });
     thead.appendChild(headerRow);
 
-    // Body
+    // Data rows
     data.preview.forEach(row => {
         const tr = document.createElement('tr');
         data.columns.forEach(col => {
@@ -206,143 +202,311 @@ function displayPreview(data) {
     columnsList.innerHTML = '';
     data.columns.forEach(col => {
         const div = document.createElement('div');
-        div.style.padding = '8px 0';
-        div.innerHTML = `<strong>${col}</strong>: ${data.dtypes[col]}`;
+        div.className = 'info-item';
+        div.innerHTML = `<div class="info-label">${col}</div><div class="info-value">${data.dtypes[col]}</div>`;
         columnsList.appendChild(div);
     });
 
     // Missing values
     const missingValues = document.getElementById('missingValues');
     missingValues.innerHTML = '';
-    const missingSummary = Object.entries(data.missing_values)
-        .filter(([_, count]) => count > 0)
-        .map(([col, count]) => {
-            const pct = ((count / data.shape[0]) * 100).toFixed(1);
-            return `<div style="padding: 8px 0;"><strong>${col}</strong>: ${count} (${pct}%)</div>`;
-        })
-        .join('');
+    const hasMissing = Object.values(data.missing_values).some(v => v > 0);
     
-    if (missingSummary) {
-        missingValues.innerHTML = missingSummary;
+    if (hasMissing) {
+        Object.entries(data.missing_values).forEach(([col, count]) => {
+            if (count > 0) {
+                const pct = ((count / data.shape[0]) * 100).toFixed(1);
+                const div = document.createElement('div');
+                div.className = 'info-item';
+                div.innerHTML = `<div class="info-label">${col}</div><div class="info-value">${count} values (${pct}%)</div>`;
+                missingValues.appendChild(div);
+            }
+        });
     } else {
-        missingValues.innerHTML = '<p>No missing values found</p>';
+        const div = document.createElement('div');
+        div.className = 'info-item';
+        div.innerHTML = '<div class="info-label">✓ No missing values found</div>';
+        missingValues.appendChild(div);
     }
 
-    // Show preview section, hide results
-    previewSection.style.display = 'block';
-    resultsSection.style.display = 'none';
-    fileInput.value = '';
+    // Show preview section
+    document.getElementById('previewSection').style.display = 'block';
+    document.getElementById('fileInput').value = '';
 }
 
-// Display results
+// ==================== ANALYSIS & RESULTS ====================
+function setupButtons() {
+    const generateBtn = document.getElementById('generateBtn');
+    const copyCodeBtn = document.getElementById('copyCodeBtn');
+    const downloadCodeBtn = document.getElementById('downloadCodeBtn');
+
+    if (generateBtn) {
+        generateBtn.addEventListener('click', generateAnalysis);
+    }
+
+    if (copyCodeBtn) {
+        copyCodeBtn.addEventListener('click', () => {
+            const code = document.getElementById('codeContent').textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                showNotification('Code copied to clipboard!', 'success');
+            });
+        });
+    }
+
+    if (downloadCodeBtn) {
+        downloadCodeBtn.addEventListener('click', () => {
+            const code = document.getElementById('codeContent').textContent;
+            const blob = new Blob([code], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'analysis_code.py';
+            a.click();
+            window.URL.revokeObjectURL(url);
+            showNotification('Code downloaded!', 'success');
+        });
+    }
+}
+
+async function generateAnalysis() {
+    if (!currentFilePath) {
+        showNotification('No file loaded', 'error');
+        return;
+    }
+
+    showLoading('Generating analysis... This may take 30-120 seconds on first run');
+
+    try {
+        const response = await fetch('/api/generate-analysis', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                filepath: currentFilePath
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            let errorMsg = data.error || 'Analysis failed';
+            let details = data.details || '';
+            
+            // Provide helpful error messages based on status
+            if (response.status === 503) {
+                errorMsg = '⚠️ Ollama is not running';
+                details = 'Please start Ollama with: ollama serve (in a terminal)';
+            } else if (response.status === 504) {
+                errorMsg = '⏱️ Analysis took too long';
+                details = 'Try with a smaller CSV file or increase timeout in config.py';
+            } else if (response.status === 502) {
+                errorMsg = '❌ Ollama connection failed';
+                details = 'Make sure Ollama is running on port 11434';
+            }
+            
+            const fullMsg = details ? errorMsg + '\n\n' + details : errorMsg;
+            showNotification(fullMsg, 'error');
+            hideLoading();
+            return;
+        }
+
+        displayResults(data);
+        switchTab('results');
+        hideLoading();
+        showNotification('✅ Analysis generated successfully!', 'success');
+    } catch (error) {
+        showNotification('❌ Connection error: ' + error.message + '\nMake sure Flask server is running', 'error');
+        console.error('Full error:', error);
+        hideLoading();
+    }
+}
+
 function displayResults(data) {
-    // Display code
+    // Display generated code
     document.getElementById('codeContent').textContent = data.code;
 
-    // Display insights (with markdown conversion)
-    const insightsHtml = markdownToHtml(data.insights);
-    document.getElementById('insightsContent').innerHTML = insightsHtml;
+    // Parse and display insights with better formatting
+    parseAndDisplayInsights(data.insights);
 
-    // Show results section, hide preview
-    previewSection.style.display = 'none';
-    resultsSection.style.display = 'block';
-
-    // Scroll to results
-    resultsSection.scrollIntoView({ behavior: 'smooth' });
+    // Show results section
+    document.getElementById('resultsSection').style.display = 'block';
+    document.getElementById('noResultsPlaceholder').style.display = 'none';
 }
 
-// Reset
-function handleReset() {
-    currentFilePath = null;
-    fileInput.value = '';
-    previewSection.style.display = 'none';
-    resultsSection.style.display = 'none';
-    dropZone.classList.remove('dragover');
-    hideError();
+function parseAndDisplayInsights(insightsText) {
+    const insightsContainer = document.getElementById('insights');
+    insightsContainer.innerHTML = '';
+
+    // Split by major headers (## or ###)
+    const sections = insightsText.split(/\n(?=[#]{2,3}\s)/);
+    
+    sections.forEach((section, index) => {
+        const lines = section.trim().split('\n');
+        if (lines.length === 0) return;
+
+        // Extract title
+        const titleLine = lines[0];
+        const titleMatch = titleLine.match(/^#+\s(.+)$/);
+        const title = titleMatch ? titleMatch[1].trim() : '';
+
+        if (!title) return;
+
+        // Get content lines
+        const contentLines = lines.slice(1).map(l => l.trim()).filter(l => l);
+
+        // Create section element
+        const sectionDiv = document.createElement('div');
+        sectionDiv.className = 'insight-section';
+
+        // Add title
+        const titleDiv = document.createElement('div');
+        titleDiv.className = 'insight-title';
+        titleDiv.innerHTML = `<span class="insight-title-icon">💡</span>${title}`;
+        sectionDiv.appendChild(titleDiv);
+
+        // Parse content
+        const itemsDiv = document.createElement('div');
+        itemsDiv.className = 'insight-items';
+
+        let itemNumber = 1;
+        let currentContent = '';
+
+        contentLines.forEach(line => {
+            // Check if line starts with number (numbered list)
+            const numberedMatch = line.match(/^\d+\.\s(.+)$/);
+            
+            if (numberedMatch || line.match(/^[-*]\s/)) {
+                // This is a list item
+                const content = numberedMatch ? numberedMatch[1] : line.replace(/^[-*]\s/, '');
+                
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'insight-item';
+
+                let itemHTML = `<div class="insight-item-number">${itemNumber}</div>`;
+                itemHTML += `<div class="insight-item-content">`;
+
+                // Check if content has a title (ends with colon before description)
+                const titleMatch = content.match(/^([^:]+):\s*(.+)$/);
+                if (titleMatch) {
+                    itemHTML += `<div class="insight-item-title">${titleMatch[1]}</div>`;
+                    itemHTML += `<div class="insight-item-description">${titleMatch[2]}</div>`;
+                } else {
+                    itemHTML += `<div class="insight-item-description">${content}</div>`;
+                }
+
+                itemHTML += `</div>`;
+                itemDiv.innerHTML = itemHTML;
+                itemsDiv.appendChild(itemDiv);
+                itemNumber++;
+            } else if (line && !line.startsWith('#')) {
+                // Regular paragraph - add to current content
+                currentContent += line + ' ';
+            }
+        });
+
+        // Add any remaining paragraph content
+        if (currentContent.trim()) {
+            const paraDiv = document.createElement('div');
+            paraDiv.className = 'insight-item';
+            paraDiv.innerHTML = `<div class="insight-item-content"><div class="insight-item-description">${currentContent.trim()}</div></div>`;
+            itemsDiv.appendChild(paraDiv);
+        }
+
+        sectionDiv.appendChild(itemsDiv);
+        insightsContainer.appendChild(sectionDiv);
+    });
+
+    // If no sections were created, fall back to markdown rendering
+    if (insightsContainer.children.length === 0) {
+        const insightsHtml = markdownToHtml(insightsText);
+        insightsContainer.innerHTML = insightsHtml;
+    }
 }
 
-// UI Helpers
+// ==================== EXPANDERS ====================
+function setupExpanders() {
+    const expanders = document.querySelectorAll('.expander-header');
+    expanders.forEach(header => {
+        header.addEventListener('click', function() {
+            const expander = this.closest('.expander');
+            const isOpen = expander.classList.contains('open');
+            
+            // Close all expanders
+            document.querySelectorAll('.expander').forEach(exp => {
+                exp.classList.remove('open');
+            });
+            
+            // Open this one if it was closed
+            if (!isOpen) {
+                expander.classList.add('open');
+            }
+        });
+    });
+}
+
+// ==================== SLIDERS ====================
+function setupSliders() {
+    const slider = document.querySelector('.slider');
+    const sidebarMaxSize = document.getElementById('sidebarMaxSize');
+    const maxSize = document.getElementById('maxSize');
+    
+    if (slider) {
+        slider.addEventListener('input', (e) => {
+            MAX_FILE_SIZE = parseInt(e.target.value);
+            if (sidebarMaxSize) sidebarMaxSize.textContent = MAX_FILE_SIZE;
+            if (maxSize) maxSize.textContent = MAX_FILE_SIZE;
+        });
+    }
+}
+
+// ==================== UI HELPERS ====================
 function showLoading(text) {
-    document.getElementById('loadingText').textContent = text;
-    loadingSpinner.style.display = 'flex';
+    const spinner = document.getElementById('loadingSpinner');
+    if (spinner) {
+        spinner.querySelector('p').textContent = text;
+        spinner.style.display = 'flex';
+    }
 }
 
 function hideLoading() {
-    loadingSpinner.style.display = 'none';
+    const spinner = document.getElementById('loadingSpinner');
+    if (spinner) {
+        spinner.style.display = 'none';
+    }
 }
 
-function showError(message) {
-    errorMessage.textContent = '❌ ' + message;
-    errorMessage.style.display = 'block';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+function showNotification(message, type = 'success') {
+    const notification = document.getElementById('notification');
+    if (notification) {
+        notification.textContent = message;
+        notification.className = `notification notification-${type} show`;
+        
+        setTimeout(() => {
+            notification.classList.remove('show');
+        }, 4000);
+    }
 }
 
-function hideError() {
-    errorMessage.style.display = 'none';
-}
-
-function showNotification(message) {
-    const div = document.createElement('div');
-    div.textContent = message;
-    div.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        background: #10b981;
-        color: white;
-        padding: 12px 24px;
-        border-radius: 8px;
-        z-index: 1000;
-        animation: slideIn 0.3s ease;
-    `;
-    document.body.appendChild(div);
-    setTimeout(() => div.remove(), 3000);
-}
-
-// Simple markdown to HTML converter
 function markdownToHtml(markdown) {
     let html = markdown
-        // Headers
         .replace(/^### (.*?)$/gm, '<h3>$1</h3>')
         .replace(/^## (.*?)$/gm, '<h2>$1</h2>')
         .replace(/^# (.*?)$/gm, '<h1>$1</h1>')
-        // Bold
         .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
         .replace(/__(.*?)__/g, '<strong>$1</strong>')
-        // Italic
         .replace(/\*(.*?)\*/g, '<em>$1</em>')
         .replace(/_(.*?)_/g, '<em>$1</em>')
-        // Inline code
         .replace(/`(.*?)`/g, '<code>$1</code>')
-        // Code blocks
         .replace(/```(.*?)```/gs, '<pre><code>$1</code></pre>')
-        // Lists
         .replace(/^\* (.*?)$/gm, '<li>$1</li>')
         .replace(/^- (.*?)$/gm, '<li>$1</li>')
         .replace(/^(\d+)\. (.*?)$/gm, '<li>$2</li>')
-        // Line breaks
         .replace(/\n\n/g, '</p><p>')
         .replace(/\n/g, '<br>');
-
-    // Wrap lists
+    
     html = html.replace(/(<li>.*?<\/li>)/gs, '<ul>$1</ul>');
     html = html.replace(/<\/ul>\s*<ul>/g, '');
-
+    
     return '<p>' + html + '</p>';
 }
-
-// CSS animation
-const style = document.createElement('style');
-style.textContent = `
-    @keyframes slideIn {
-        from {
-            transform: translateX(400px);
-            opacity: 0;
-        }
-        to {
-            transform: translateX(0);
-            opacity: 1;
-        }
-    }
-`;
-document.head.appendChild(style);

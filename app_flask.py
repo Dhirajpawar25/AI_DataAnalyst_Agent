@@ -113,7 +113,10 @@ def generate_analysis():
     """Generate EDA code and insights."""
     try:
         if llm_handler is None:
-            return jsonify({'error': 'LLM service not available'}), 503
+            return jsonify({
+                'error': 'LLM service not available. Please ensure Ollama is running (ollama serve)',
+                'details': 'Visit https://ollama.ai to install Ollama'
+            }), 503
         
         data = request.json
         filepath = data.get('filepath')
@@ -122,29 +125,64 @@ def generate_analysis():
             return jsonify({'error': 'Invalid file path'}), 400
         
         # Load dataframe
-        df = pd.read_csv(filepath)
+        try:
+            df = pd.read_csv(filepath)
+        except Exception as e:
+            return jsonify({'error': f'Failed to read CSV: {str(e)}'}), 400
         
         # Generate analysis
-        schema_info = extract_schema_info(df)
+        try:
+            schema_info = extract_schema_info(df)
+            app_logger.info(f"Extracting schema from {len(df)} rows, {len(df.columns)} columns")
+            
+            # Generate code
+            app_logger.info("Requesting EDA code generation from LLM...")
+            eda_code = llm_handler.generate_eda_code(schema_info)
+            
+            if not eda_code:
+                return jsonify({
+                    'error': 'Failed to generate EDA code. LLM may be unresponsive.',
+                    'details': 'Try restarting Ollama: ollama serve'
+                }), 500
+            
+            # Generate insights
+            app_logger.info("Requesting insights generation from LLM...")
+            analysis_summary = get_summary_statistics(df)
+            insights = llm_handler.generate_insights(analysis_summary)
+            
+            if not insights:
+                return jsonify({
+                    'error': 'Failed to generate insights. LLM may be unresponsive.',
+                    'details': 'Try restarting Ollama: ollama serve'
+                }), 500
+            
+            # Clean up file
+            try:
+                os.remove(filepath)
+            except:
+                pass
+            
+            return jsonify({
+                'code': eda_code,
+                'insights': insights
+            }), 200
         
-        # Generate code
-        eda_code = llm_handler.generate_eda_code(schema_info)
-        if not eda_code:
-            return jsonify({'error': 'Failed to generate EDA code'}), 500
-        
-        # Generate insights
-        analysis_summary = get_summary_statistics(df)
-        insights = llm_handler.generate_insights(analysis_summary)
-        if not insights:
-            return jsonify({'error': 'Failed to generate insights'}), 500
-        
-        # Clean up file
-        os.remove(filepath)
-        
-        return jsonify({
-            'code': eda_code,
-            'insights': insights
-        }), 200
+        except TimeoutError:
+            return jsonify({
+                'error': 'Analysis generation timed out. LLM is taking too long to respond.',
+                'details': 'Try with a smaller dataset or check Ollama performance'
+            }), 504
+        except ConnectionError as e:
+            return jsonify({
+                'error': 'Cannot connect to LLM service. Ollama may not be running.',
+                'details': f'Error: {str(e)}. Start Ollama with: ollama serve'
+            }), 503
+        except Exception as e:
+            app_logger.error(f"LLM Error: {str(e)}")
+            return jsonify({
+                'error': 'LLM processing failed',
+                'details': str(e)
+            }), 500
     
     except Exception as e:
         app_logger.error(f"Error generating analysis: {str(e)}")
@@ -153,11 +191,35 @@ def generate_analysis():
 
 @app.route('/api/health', methods=['GET'])
 def health():
-    """Health check endpoint."""
-    return jsonify({
+    """Health check endpoint with detailed diagnostics."""
+    health_info = {
         'status': 'healthy',
-        'llm_available': llm_handler is not None
-    }), 200
+        'llm_available': llm_handler is not None,
+        'llm_initialized': False,
+        'ollama_running': False,
+        'errors': []
+    }
+    
+    try:
+        import requests
+        # Check if Ollama is running
+        try:
+            response = requests.get("http://localhost:11434/api/tags", timeout=5)
+            if response.status_code == 200:
+                health_info['ollama_running'] = True
+                models = response.json().get('models', [])
+                health_info['available_models'] = [m.get('name', 'unknown') for m in models]
+        except Exception as e:
+            health_info['errors'].append(f"Ollama not accessible: {str(e)}")
+        
+        # Check if LLM handler is initialized
+        if llm_handler is not None:
+            health_info['llm_initialized'] = True
+    except Exception as e:
+        health_info['errors'].append(f"Health check error: {str(e)}")
+    
+    status_code = 200 if health_info['ollama_running'] and health_info['llm_initialized'] else 503
+    return jsonify(health_info), status_code
 
 
 @app.errorhandler(413)

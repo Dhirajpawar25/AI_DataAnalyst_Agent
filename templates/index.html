@@ -5,126 +5,226 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Data Analyst</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/insights.css') }}">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
 </head>
 <body>
-    <div class="container">
-        <!-- Header -->
-        <header class="header">
-            <div class="header-content">
-                <h1>📊 AI Data Analyst</h1>
-                <p>Upload CSV files and get AI-powered exploratory data analysis</p>
+    <div class="streamlit-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-brand">
+                    <span class="brand-icon">📊</span>
+                    <div class="brand-info">
+                        <h1>AI Data</h1>
+                        <p>Analyst</p>
+                    </div>
+                </div>
             </div>
-        </header>
+
+            <button id="mobileMenuToggle" class="mobile-menu-toggle" style="display: none;">☰</button>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <p class="nav-section-title">NAVIGATION</p>
+                    <a href="#" class="nav-link active" data-tab="upload">
+                        <span class="nav-icon">📤</span>
+                        <span>Upload</span>
+                    </a>
+
+                    <a href="#" class="nav-link" data-tab="results">
+                        <span class="nav-icon">📝</span>
+                        <span>Results</span>
+                    </a>
+                </div>
+
+                <div class="nav-divider"></div>
+
+                <div class="nav-section">
+                    <p class="nav-section-title">SETTINGS</p>
+                    <div class="sidebar-settings">
+                        <label class="setting-item">
+                            <span>Max File Size</span>
+                            <input type="range" min="1" max="100" value="50" class="slider">
+                            <span class="setting-value"><span id="sidebarMaxSize">50</span>MB</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="nav-divider"></div>
+
+                <div class="sidebar-footer">
+                    <p class="footer-text">🚀 Built with modern web stack</p>
+                    <p class="footer-version">v1.0.0</p>
+                </div>
+            </nav>
+        </aside>
 
         <!-- Main Content -->
         <main class="main-content">
-            <!-- Upload Section -->
-            <section class="upload-section">
-                <div class="upload-box">
-                    <div id="dropZone" class="drop-zone">
-                        <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                            <polyline points="17 8 12 3 7 8"></polyline>
-                            <line x1="12" y1="3" x2="12" y2="15"></line>
-                        </svg>
-                        <h2>Drop your CSV here</h2>
-                        <p>or</p>
-                        <button id="fileButton" class="btn-primary">Choose File</button>
-                        <input id="fileInput" type="file" accept=".csv" style="display: none;">
-                        <p class="file-info">Maximum file size: <span id="maxSize"></span></p>
+            <!-- Header -->
+            <header class="page-header">
+                <div class="header-content">
+                    <h1>📊 AI Data Analyst</h1>
+                    <p>Upload CSV files and get AI-powered exploratory data analysis</p>
+                </div>
+            </header>
+
+            <!-- Tab Content -->
+            <div class="tabs-container">
+                <!-- UPLOAD TAB -->
+                <div id="upload-tab" class="tab-pane active">
+                    <div class="page-container">
+                        <!-- Upload Section -->
+                        <section class="streamlit-section">
+                            <div class="section-title">
+                                <h2>📤 Upload Your File</h2>
+                            </div>
+
+                            <div id="dropZone" class="drop-zone streamlit-widget">
+                                <div class="drop-zone-content">
+                                    <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                        <polyline points="17 8 12 3 7 8"></polyline>
+                                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                                    </svg>
+                                    <h3>Drop your CSV here</h3>
+                                    <p>or</p>
+                                    <button id="fileButton" class="btn-primary">
+                                        <span>Choose File</span>
+                                    </button>
+                                    <input id="fileInput" type="file" accept=".csv" style="display: none;">
+                                    <p class="file-info">Maximum file size: <strong id="maxSize">50</strong> MB</p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Data Preview Section -->
+                        <section id="previewSection" class="streamlit-section" style="display: none;">
+                            <div class="section-title">
+                                <h2>📋 Data Preview</h2>
+                            </div>
+
+                            <!-- Metrics Row -->
+                            <div class="metrics-row">
+                                <div class="metric-box">
+                                    <p class="metric-label">Rows</p>
+                                    <p class="metric-value" id="rowCount">0</p>
+                                </div>
+                                <div class="metric-box">
+                                    <p class="metric-label">Columns</p>
+                                    <p class="metric-value" id="colCount">0</p>
+                                </div>
+                                <div class="metric-box">
+                                    <p class="metric-label">File Size</p>
+                                    <p class="metric-value" id="fileSize">0 KB</p>
+                                </div>
+                                <div class="metric-box">
+                                    <p class="metric-label">Quality</p>
+                                    <p class="metric-value" id="qualityScore">-</p>
+                                </div>
+                            </div>
+
+                            <!-- Data Table -->
+                            <div class="streamlit-widget">
+                                <div class="widget-title">Data Sample</div>
+                                <div class="table-container">
+                                    <table id="dataPreview" class="data-table">
+                                        <thead id="tableHead"></thead>
+                                        <tbody id="tableBody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Collapsible Sections -->
+                            <div class="streamlit-widget">
+                                <div class="expander">
+                                    <button class="expander-header">
+                                        <span class="expander-icon">▶</span>
+                                        <span>📊 Data Types & Columns</span>
+                                    </button>
+                                    <div class="expander-content" style="display: none;">
+                                        <div id="columnsList"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="streamlit-widget">
+                                <div class="expander">
+                                    <button class="expander-header">
+                                        <span class="expander-icon">▶</span>
+                                        <span>⚠️ Missing Values</span>
+                                    </button>
+                                    <div class="expander-content" style="display: none;">
+                                        <div id="missingValues"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="action-buttons">
+                                <button id="generateBtn" class="btn-primary btn-large">
+                                    🚀 Generate Analysis
+                                </button>
+                            </div>
+                        </section>
                     </div>
                 </div>
-            </section>
 
-            <!-- Data Preview Section -->
-            <section id="previewSection" class="preview-section" style="display: none;">
-                <h2>📋 Data Preview</h2>
-                
-                <!-- File info -->
-                <div class="file-info-grid">
-                    <div class="info-card">
-                        <p class="info-label">Rows</p>
-                        <p class="info-value" id="rowCount">-</p>
-                    </div>
-                    <div class="info-card">
-                        <p class="info-label">Columns</p>
-                        <p class="info-value" id="colCount">-</p>
-                    </div>
-                    <div class="info-card">
-                        <p class="info-label">File Size</p>
-                        <p class="info-value" id="fileSize">-</p>
+
+
+                <!-- RESULTS TAB -->
+                <div id="results-tab" class="tab-pane">
+                    <div class="page-container">
+                        <section id="resultsSection" class="streamlit-section" style="display: none;">
+                            <div class="section-title">
+                                <h2>💻 Analysis Results</h2>
+                            </div>
+
+                            <!-- EDA Code -->
+                            <div class="streamlit-widget code-widget">
+                                <div class="widget-header">
+                                    <h3>Generated EDA Code</h3>
+                                    <div class="widget-actions">
+                                        <button id="copyCodeBtn" class="btn-secondary">📋 Copy</button>
+                                        <button id="downloadCodeBtn" class="btn-secondary">📥 Download</button>
+                                    </div>
+                                </div>
+                                <pre id="codeBlock"><code id="codeContent"></code></pre>
+                            </div>
+
+                            <!-- Summary Stats -->
+                            <div class="streamlit-widget">
+                                <div class="widget-title">Summary Statistics</div>
+                                <div id="summaryStats"></div>
+                            </div>
+
+                            <!-- AI Insights -->
+                            <div class="streamlit-widget insights-widget">
+                                <div class="widget-header insights-header">
+                                    <span class="ai-icon">🧠</span>
+                                    <h3>AI Insights</h3>
+                                </div>
+                                <div id="insights" class="insights-content"></div>
+                            </div>
+                        </section>
+
+                        <section id="noResultsPlaceholder" class="streamlit-section">
+                            <p class="placeholder-text">📤 Upload a file and click "Generate Analysis" to see results</p>
+                        </section>
                     </div>
                 </div>
-
-                <!-- Data preview table -->
-                <div class="table-container">
-                    <table id="dataPreview" class="data-table">
-                        <thead id="tableHead"></thead>
-                        <tbody id="tableBody"></tbody>
-                    </table>
-                </div>
-
-                <!-- Columns info -->
-                <div class="collapsible">
-                    <button class="collapsible-btn">📊 Data Types & Columns</button>
-                    <div class="collapsible-content">
-                        <div id="columnsList"></div>
-                    </div>
-                </div>
-
-                <!-- Missing values -->
-                <div class="collapsible">
-                    <button class="collapsible-btn">⚠️ Missing Values</button>
-                    <div class="collapsible-content">
-                        <div id="missingValues"></div>
-                    </div>
-                </div>
-
-                <!-- Generate button -->
-                <button id="generateBtn" class="btn-primary btn-large">
-                    🚀 Generate Analysis
-                </button>
-            </section>
-
-            <!-- Results Section -->
-            <section id="resultsSection" class="results-section" style="display: none;">
-                <h2>📊 Analysis Results</h2>
-
-                <!-- EDA Code -->
-                <div class="result-card">
-                    <div class="card-header">
-                        <h3>💻 Generated EDA Code</h3>
-                        <button id="copyCodeBtn" class="btn-secondary">📋 Copy Code</button>
-                        <button id="downloadCodeBtn" class="btn-secondary">📥 Download</button>
-                    </div>
-                    <pre id="codeBlock"><code id="codeContent"></code></pre>
-                </div>
-
-                <!-- AI Insights -->
-                <div class="result-card">
-                    <h3>🧠 AI Insights & Recommendations</h3>
-                    <div id="insightsContent" class="markdown-content"></div>
-                </div>
-
-                <!-- Back button -->
-                <button id="backBtn" class="btn-secondary btn-large">← Upload Another File</button>
-            </section>
-
-            <!-- Loading spinner -->
-            <div id="loadingSpinner" class="loading-spinner" style="display: none;">
-                <div class="spinner"></div>
-                <p id="loadingText">Processing...</p>
             </div>
-
-            <!-- Error message -->
-            <div id="errorMessage" class="error-message" style="display: none;"></div>
         </main>
+    </div>
 
-        <!-- Footer -->
-        <footer class="footer">
-            <p>🔒 Secure. Local. Fast. Powered by Ollama & LangChain</p>
-            <p><small>Maximum file size: <span id="maxSizeFooter"></span> | All data is processed locally</small></p>
-        </footer>
+    <!-- Toast Notifications -->
+    <div id="notification" class="notification"></div>
+
+    <!-- Loading Spinner -->
+    <div id="loadingSpinner" class="loading-spinner" style="display: none;">
+        <div class="spinner"></div>
+        <p>Processing...</p>
     </div>
 
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
